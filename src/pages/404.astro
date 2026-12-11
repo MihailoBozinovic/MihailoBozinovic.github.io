@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base lang="sr" alt="/en/" title="404">
+  <section class="lost">
+    <h1 class="name"><span class="line"><i>404</i></span></h1>
+    <p data-enter>Ove stranice nema. <span lang="en">This page does not exist.</span></p>
+    <a class="action" href="/" data-enter>Početna</a>
+  </section>
+</Base>
+
+<style>
+  .lost {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding: var(--pad);
+  }
+
+  .lost p {
+    margin: 0;
+    color: var(--muted);
+  }
+</style>
+
+<script>
+  import { enter } from '../scripts/detail';
+  enter(0.1);
+</script>

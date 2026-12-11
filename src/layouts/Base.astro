@@ -1,0 +1,112 @@
+---
+import '../styles/global.css';
+import { ui, contact, homePath, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+  /** address of this same page in the other language */
+  alt: string;
+  title?: string;
+  description?: string;
+  /** inner pages show the name as a way home */
+  home?: boolean;
+}
+
+const { lang, alt, title, description, home = false } = Astro.props;
+const t = ui[lang];
+const here = Astro.url.pathname;
+const pageTitle = title ? `${title} — Mihailo Božinović` : t.title;
+const pageDescription = description ?? t.statement;
+// absolute once `site` is set in astro.config.mjs (needed by social networks)
+const share = new URL('/og.jpg', Astro.site ?? Astro.url).href;
+const sr = lang === 'sr' ? here : alt;
+const en = lang === 'en' ? here : alt;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={pageDescription} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:image" content={share} />
+    <meta property="og:locale" content={lang === 'sr' ? 'sr_RS' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="alternate" hreflang="sr" href={sr} />
+    <link rel="alternate" hreflang="en" href={en} />
+    <title>{pageTitle}</title>
+    <script is:inline>
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch (e) {}
+        var light = saved ? saved === 'light' : matchMedia('(prefers-color-scheme: light)').matches;
+        document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="top" data-top>
+      {!home && <a class="top__home" href={homePath(lang)}>Mihailo Božinović</a>}
+      <nav class="lang" aria-label="Jezik / Language">
+        <a href={sr} aria-current={lang === 'sr' ? 'true' : undefined} hreflang="sr">SR</a>
+        <a href={en} aria-current={lang === 'en' ? 'true' : undefined} hreflang="en">EN</a>
+      </nav>
+      <button class="theme" type="button" aria-label={t.theme} data-theme-toggle></button>
+    </header>
+
+    <main class="page">
+      <slot />
+    </main>
+
+    <footer class="foot" id="kontakt">
+      <div class="foot__row">
+        <p class="foot__ask">{t.footer}</p>
+        <ul class="foot__links">
+          {contact.email && <li><a href={`mailto:${contact.email}`}>{contact.email}</a></li>}
+          {contact.links.map((l) => <li><a href={l.href} rel="me noopener">{l.label} ↗</a></li>)}
+        </ul>
+      </div>
+      <p class="foot__name" aria-hidden="true">Mihailo Božinović</p>
+    </footer>
+
+    <slot name="overlay" />
+
+    <script>
+      const root = document.documentElement;
+      document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+        const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {}
+      });
+
+      // the footer waits under the page, so "get in touch" means: go to the very end
+      document.querySelectorAll<HTMLAnchorElement>('a[href="#kontakt"]').forEach((a) =>
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          scrollTo({ top: document.documentElement.scrollHeight });
+        }),
+      );
+
+      // the corner controls step aside while reading down and return on the way up
+      const top = document.querySelector<HTMLElement>('[data-top]');
+      let last = scrollY;
+      addEventListener(
+        'scroll',
+        () => {
+          const y = scrollY;
+          top?.classList.toggle('is-away', y > last && y > 160);
+          last = y;
+        },
+        { passive: true },
+      );
+    </script>
+  </body>
+</html>

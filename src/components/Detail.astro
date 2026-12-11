@@ -1,0 +1,53 @@
+---
+import { ui, studyPath, type Lang } from '../data/site';
+import type { Project } from '../lib/projects';
+
+interface Props {
+  lang: Lang;
+  projects: Project[];
+}
+const { lang, projects } = Astro.props;
+const t = ui[lang];
+---
+
+<div class="detail" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="detail__bg"></div>
+  {
+    projects.map((p) => (
+      <article class="detail__item" data-detail={p.slug}>
+        <div class="detail__media">
+          {p.data.video ? (
+            <video src={p.data.video} poster={`/work/${p.slug}.webp`} muted loop playsinline preload="none" />
+          ) : (
+            <img src={`/work/${p.slug}.webp`} alt="" loading="lazy" decoding="async" />
+          )}
+        </div>
+        <div class="detail__text">
+          <h2>{p.data.name}</h2>
+          <p>{p.data.line}</p>
+          <dl class="figures">
+            {p.data.figures.map((f) => (
+              <div>
+                <dt>{f.unit}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <span class="client">{p.data.client ? `${t.client}: ${p.data.client}` : t.own}</span>
+          <span class="stack">{p.data.stack.join(' · ')}</span>
+          {p.study && (
+            <a class="visit" href={studyPath(lang, p.slug)}>
+              {t.study} →
+            </a>
+          )}
+          {p.data.url && (
+            <a class="visit" href={p.data.url} target="_blank" rel="noopener">
+              {t.visit} ↗
+            </a>
+          )}
+        </div>
+      </article>
+    ))
+  }
+  <button class="detail__close" type="button" data-detail-close>{t.close}</button>
+</div>

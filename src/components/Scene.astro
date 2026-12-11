@@ -1,0 +1,259 @@
+---
+import { ui, studyPath, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = ui[lang];
+---
+
+<section class="scene" data-scene data-frames="72">
+  <div class="scene__pin">
+    <canvas aria-hidden="true"></canvas>
+    <video src="/work/imstsr.mp4" poster="/scene/f001.webp" muted loop playsinline preload="none"></video>
+    <ol class="scene__steps">
+      {t.steps.map((s) => <li data-step>{s}</li>)}
+    </ol>
+    <a class="scene__more" href={studyPath(lang, 'imstsr')}>IMS TSR. {t.study} →</a>
+    <span class="scene__note">{t.sketch}</span>
+    <i class="scene__bar" aria-hidden="true"></i>
+  </div>
+</section>
+
+<style>
+  /* phone and reduced motion: the film loops in the flow and the four steps are simply listed */
+  .scene__pin {
+    position: relative;
+  }
+
+  .scene canvas {
+    display: none;
+  }
+
+  .scene video {
+    aspect-ratio: 16 / 9;
+    height: auto;
+  }
+
+  .scene__steps {
+    list-style: none;
+    margin: 0;
+    padding: calc(var(--pad) * 1.5) var(--pad) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    font-size: var(--fs-title);
+    font-weight: 700;
+    font-stretch: 78%;
+    line-height: 1.03;
+  }
+
+  .scene__more {
+    display: inline-block;
+    margin: calc(var(--pad) * 1.5) var(--pad) 0;
+    box-shadow: 0 1px 0 currentColor;
+  }
+
+  .scene__note {
+    position: absolute;
+    top: 0.6rem;
+    right: var(--pad);
+    font-size: var(--fs-small);
+    color: #f2f0ea;
+    opacity: 0.7;
+  }
+
+  .scene__bar {
+    display: none;
+  }
+
+  /* wide screens: one pinned full-screen scene, and the scroll plays the film */
+  @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+    .scene {
+      height: 460vh;
+      color: #f2f0ea;
+      background: #05080d;
+    }
+
+    .scene__pin {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+    }
+
+    .scene canvas {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .scene video {
+      display: none;
+    }
+
+    .scene__pin::after {
+      content: '';
+      position: absolute;
+      inset: 45% 0 0;
+      background: linear-gradient(transparent, rgb(3 6 10 / 0.78));
+      pointer-events: none;
+    }
+
+    .scene__steps {
+      position: absolute;
+      z-index: 1;
+      left: var(--pad);
+      bottom: calc(var(--pad) * 1.4);
+      width: min(15em, 62vw);
+      padding: 0;
+      display: block;
+    }
+
+    .scene__steps li {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      opacity: 0;
+      transform: translateY(1.2rem);
+      transition:
+        opacity 450ms var(--ease-out),
+        transform 450ms var(--ease-out);
+    }
+
+    .scene__steps li.is-on {
+      opacity: 1;
+      transform: none;
+    }
+
+    .scene__more {
+      position: absolute;
+      z-index: 1;
+      right: var(--pad);
+      bottom: calc(var(--pad) * 1.4);
+      margin: 0;
+    }
+
+    .scene__more:hover {
+      color: var(--accent);
+    }
+
+    .scene__note {
+      top: auto;
+      bottom: calc(var(--pad) * 1.4 + 2.2rem);
+      z-index: 1;
+    }
+
+    .scene__bar {
+      display: block;
+      position: absolute;
+      z-index: 1;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 3px;
+      background: var(--accent);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-scene]');
+
+  if (root) {
+    const scrub = matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const video = root.querySelector('video')!;
+    const canvas = root.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const bar = root.querySelector<HTMLElement>('.scene__bar')!;
+    const steps = [...root.querySelectorAll<HTMLElement>('[data-step]')];
+    const N = Number(root.dataset.frames);
+    const frames: HTMLImageElement[] = [];
+    let want = 0;
+    let shown = -1;
+    let ticking = false;
+
+    function size() {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(canvas.clientWidth * dpr);
+      canvas.height = Math.round(canvas.clientHeight * dpr);
+      shown = -1;
+    }
+
+    function draw() {
+      // the nearest frame that has arrived, so the scene never goes blank while loading
+      let i = want;
+      while (i >= 0 && !(frames[i]?.complete && frames[i].naturalWidth)) i--;
+      if (i < 0 || i === shown) return;
+      const img = frames[i];
+      const s = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+      const w = img.naturalWidth * s;
+      const h = img.naturalHeight * s;
+      ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      shown = i;
+    }
+
+    function load() {
+      if (frames.length) return;
+      for (let i = 0; i < N; i++) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = draw;
+        img.src = `/scene/f${String(i + 1).padStart(3, '0')}.webp`;
+        frames.push(img);
+      }
+    }
+
+    function update() {
+      ticking = false;
+      if (!scrub.matches) return;
+      const r = root!.getBoundingClientRect();
+      const p = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight)));
+      want = Math.round(p * (N - 1));
+      draw();
+      const on = Math.min(steps.length - 1, Math.floor(p * steps.length));
+      steps.forEach((el, i) => el.classList.toggle('is-on', i === on));
+      bar.style.transform = `scaleX(${p.toFixed(4)})`;
+    }
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+
+    // frames are fetched only when the scene is about to come into view
+    new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) {
+          video.pause();
+          return;
+        }
+        if (scrub.matches) {
+          load();
+          size();
+          update();
+        } else if (!still) {
+          video.play().catch(() => {});
+        }
+      },
+      { rootMargin: '120% 0px' },
+    ).observe(root);
+
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', () => {
+      if (scrub.matches) {
+        size();
+        update();
+      }
+    });
+    if (still) video.controls = true;
+  }
+</script>

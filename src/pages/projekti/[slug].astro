@@ -1,0 +1,16 @@
+---
+import StudyPage from '../../components/StudyPage.astro';
+import { getProjects } from '../../lib/projects';
+
+export async function getStaticPaths() {
+  const studies = (await getProjects('sr')).filter((p) => p.study);
+  return studies.map((project, i) => ({
+    params: { slug: project.slug },
+    props: { project, next: studies[(i + 1) % studies.length] },
+  }));
+}
+
+const { project, next } = Astro.props;
+---
+
+<StudyPage lang="sr" project={project} next={next} />

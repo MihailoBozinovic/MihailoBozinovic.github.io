@@ -1,0 +1,58 @@
+---
+import { ui, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+const words = ui[Astro.props.lang].say.split(' ');
+---
+
+<section class="say">
+  <p data-say>
+    {
+      words.map((w) => (
+        <>
+          <span>{w}</span>{' '}
+        </>
+      ))
+    }
+  </p>
+</section>
+
+<style>
+  .say {
+    padding: 24svh var(--pad) 26svh;
+  }
+
+  /* said once, in large type; the words light up as the page moves */
+  .say p {
+    margin: 0;
+    max-width: 21em;
+    font-size: var(--fs-title);
+    font-weight: 600;
+    font-stretch: 82%;
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+  }
+</style>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { reduce } from '../scripts/detail';
+
+  const p = document.querySelector<HTMLElement>('[data-say]');
+  if (p && !reduce) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.fromTo(
+      p.querySelectorAll('span'),
+      { opacity: 0.16 },
+      {
+        opacity: 1,
+        ease: 'none',
+        stagger: 0.1,
+        scrollTrigger: { trigger: p, start: 'top 82%', end: 'bottom 50%', scrub: true },
+      },
+    );
+  }
+</script>

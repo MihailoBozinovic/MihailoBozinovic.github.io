@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroOrbit from './HeroOrbit.astro';
+import Say from './Say.astro';
+import Scene from './Scene.astro';
+import WorkIndex from './WorkIndex.astro';
+import Detail from './Detail.astro';
+import { homePath, type Lang } from '../data/site';
+import { getProjects } from '../lib/projects';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const projects = await getProjects(lang);
+---
+
+<Base lang={lang} alt={homePath(lang === 'sr' ? 'en' : 'sr')} home>
+  <HeroOrbit lang={lang} projects={projects} />
+  <Say lang={lang} />
+  <Scene lang={lang} />
+  <WorkIndex lang={lang} projects={projects} />
+  <Detail slot="overlay" lang={lang} projects={projects} />
+</Base>

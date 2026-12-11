@@ -1,0 +1,293 @@
+---
+import { ui, type Lang } from '../data/site';
+import type { Project } from '../lib/projects';
+
+interface Props {
+  lang: Lang;
+  projects: Project[];
+}
+const { lang, projects } = Astro.props;
+const t = ui[lang];
+---
+
+<section class="orbit" data-orbit>
+  <div class="orbit__space">
+    {
+      projects.map((p) => (
+        <button class="card" type="button" data-id={p.slug} aria-label={`${t.open}: ${p.data.name}`}>
+          <span class="tile">
+            <img src={`/work/${p.slug}-s.webp`} alt="" width="800" height="500" draggable="false" />
+            {p.data.video && <video src={p.data.video} muted loop playsinline preload="none" />}
+          </span>
+          <span class="card__name">{p.data.name}</span>
+        </button>
+      ))
+    }
+    <h1 class="name">
+      <span class="line"><i>Mihailo</i></span>
+      <span class="line"><i>Božinović</i></span>
+    </h1>
+  </div>
+
+  <div class="corner corner--tl" data-enter>
+    <p style="margin:0">{t.role}</p>
+    <p class="statement statement--phone">{t.statement}</p>
+  </div>
+  <p class="corner corner--bl statement--wide" data-enter>{t.statement}</p>
+  <a class="corner corner--br action" href="#kontakt" data-enter>{t.action}</a>
+</section>
+
+<style>
+  .orbit {
+    position: relative;
+    height: 100svh;
+    min-height: 34rem;
+    overflow: hidden;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .orbit.is-dragging {
+    cursor: grabbing;
+  }
+
+  .orbit__space {
+    position: absolute;
+    inset: 0;
+    perspective: 1500px;
+    perspective-origin: 50% 43%;
+    transform-style: preserve-3d;
+  }
+
+  /* tiles and the name share one 3D space, so tiles pass behind and in front of it */
+  .card,
+  .name {
+    position: absolute;
+    left: 50%;
+    top: 43%;
+  }
+
+  .card {
+    width: var(--card-w, 250px);
+    margin-left: calc(var(--card-w, 250px) / -2);
+    margin-top: calc(var(--card-w, 250px) * -0.3125);
+    will-change: transform, opacity;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .card .tile {
+    position: relative;
+    width: 100%;
+  }
+
+  .card__name {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: var(--fs-small);
+    opacity: var(--label, 0);
+    white-space: nowrap;
+  }
+
+  .card:hover .tile,
+  .card:focus-visible .tile {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .name {
+    transform: translate(-50%, -50%) translateZ(0);
+    text-align: center;
+    pointer-events: none;
+    white-space: nowrap;
+    font-size: clamp(4rem, min(12.5vw, 20svh), 14.5rem); /* also bound by height, so short wide windows keep the name clear of the front tiles */
+  }
+
+  @media (max-width: 760px) {
+    .orbit__space {
+      perspective: 900px;
+      perspective-origin: 50% 44%;
+    }
+
+    .card,
+    .name {
+      top: 44%;
+    }
+
+    .name {
+      font-size: 21vw;
+    }
+  }
+</style>
+
+<script>
+  import gsap from 'gsap';
+  import { openDetail, enter, reduce } from '../scripts/detail';
+
+  const root = document.querySelector<HTMLElement>('[data-orbit]');
+
+  if (root) {
+    const cards = [...root.querySelectorAll<HTMLElement>('.card')];
+    const n = cards.length;
+    const step = (Math.PI * 2) / n;
+    const AUTO = (Math.PI * 2) / 95; // one calm turn in about a minute and a half
+    const SCROLL = 0.0022; // scrolling the page turns the ring too
+
+    const s = { open: reduce ? 1 : 0, angle: reduce ? 0 : -1.4 };
+    let vel = 0;
+    let auto = reduce ? 0 : 1;
+    let autoTarget = auto;
+    let radius = 500;
+    let tilt = 0.34;
+    let paused = false;
+    let visible = true;
+    let dragging = false;
+    let moved = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let downCard: HTMLElement | null = null;
+
+    function measure() {
+      const w = root!.clientWidth;
+      const h = root!.clientHeight;
+      const portrait = h > w * 1.1;
+      radius = portrait ? w * 0.7 : Math.min(w * 0.4, h * 0.66);
+      tilt = portrait ? 0.78 : 0.34;
+      root!.style.setProperty('--card-w', `${Math.round(radius * (portrait ? 0.62 : 0.42))}px`);
+    }
+
+    function render() {
+      const r = radius * s.open;
+      const ct = Math.cos(tilt);
+      const st = Math.sin(tilt);
+      const turn = reduce ? 0 : scrollY * SCROLL;
+      for (let i = 0; i < n; i++) {
+        const a = s.angle + turn + i * step;
+        const co = Math.cos(a);
+        const depth = (co + 1) / 2; // 0 at the back, 1 at the front
+        const el = cards[i];
+        el.style.transform = `translate3d(${(r * Math.sin(a)).toFixed(1)}px, ${(r * co * st).toFixed(1)}px, ${(r * co * ct).toFixed(1)}px)`;
+        el.style.opacity = ((0.14 + 0.86 * Math.pow(depth, 1.7)) * Math.min(1, s.open * 1.4)).toFixed(3);
+        el.style.setProperty('--label', Math.max(0, Math.min(1, (depth - 0.72) * 5)).toFixed(2));
+        el.style.pointerEvents = depth > 0.5 ? 'auto' : 'none';
+
+        const video = el.querySelector('video');
+        if (video && !reduce) {
+          if (depth > 0.6 && !paused && visible) {
+            if (video.paused) video.play().catch(() => {});
+          } else if (!video.paused) {
+            video.pause();
+          }
+        }
+      }
+    }
+
+    let prev = performance.now();
+    function frame(now: number) {
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      if (!paused && visible) {
+        auto += (autoTarget - auto) * Math.min(1, dt * 5);
+        if (!dragging) {
+          s.angle += (AUTO * auto + vel) * dt;
+          vel *= Math.pow(0.94, dt * 60);
+          if (Math.abs(vel) < 0.001) vel = 0;
+        }
+        render();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // drag sideways to turn; a press that does not move opens the project
+    root.addEventListener('pointerdown', (e) => {
+      if (paused || (e.target as HTMLElement).closest('a')) return;
+      dragging = true;
+      moved = 0;
+      vel = 0;
+      lastX = e.clientX;
+      lastT = performance.now();
+      downCard = (e.target as HTMLElement).closest<HTMLElement>('.card');
+      root.classList.add('is-dragging');
+    });
+
+    addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const dx = e.clientX - lastX;
+      const da = dx / (radius * 1.15);
+      moved += Math.abs(dx);
+      s.angle += da;
+      const dt = Math.max(0.001, (now - lastT) / 1000);
+      vel = 0.7 * vel + 0.3 * (da / dt);
+      lastX = e.clientX;
+      lastT = now;
+    });
+
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      root.classList.remove('is-dragging');
+      if (moved < 6 && downCard) open(downCard);
+      vel = Math.max(-6, Math.min(6, vel));
+      downCard = null;
+    };
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
+
+    function open(card: HTMLElement) {
+      const shot = card.querySelector<HTMLElement>('.tile');
+      if (shot && card.dataset.id) openDetail(shot, card.dataset.id, 0);
+    }
+
+    cards.forEach((card, i) => {
+      card.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse') autoTarget = 0;
+      });
+      card.addEventListener('pointerleave', () => {
+        autoTarget = reduce ? 0 : 1;
+      });
+      // keyboard: bring the focused project to the front, Enter opens it
+      card.addEventListener('focus', () => {
+        if (!card.matches(':focus-visible')) return;
+        const target = -i * step - (reduce ? 0 : scrollY * SCROLL);
+        const turns = Math.round((s.angle - target) / (Math.PI * 2));
+        gsap.to(s, { angle: target + turns * Math.PI * 2, duration: reduce ? 0 : 0.8, ease: 'power3.out' });
+        autoTarget = 0;
+      });
+      card.addEventListener('click', (e) => {
+        if (e.detail === 0) open(card); // keyboard activation only; pointer goes through release()
+      });
+    });
+
+    document.addEventListener('detail:open', () => {
+      paused = true;
+      cards.forEach((c) => c.querySelector('video')?.pause());
+    });
+    document.addEventListener('detail:close', () => {
+      paused = false;
+      prev = performance.now();
+    });
+
+    // nothing turns while the hero is off screen
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) cards.forEach((c) => c.querySelector('video')?.pause());
+      prev = performance.now();
+    }).observe(root);
+
+    addEventListener('resize', () => {
+      measure();
+      render();
+    });
+
+    measure();
+    render();
+    if (!reduce) {
+      gsap.to(s, { open: 1, duration: 1.6, ease: 'expo.out', delay: 0.15 });
+      vel = 1.6;
+    }
+    enter(0.2);
+    requestAnimationFrame(frame);
+  }
+</script>

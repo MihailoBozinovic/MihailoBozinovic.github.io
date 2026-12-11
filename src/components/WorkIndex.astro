@@ -1,0 +1,103 @@
+---
+import { ui, studyPath, type Lang } from '../data/site';
+import type { Project } from '../lib/projects';
+
+interface Props {
+  lang: Lang;
+  projects: Project[];
+}
+const { lang, projects } = Astro.props;
+const t = ui[lang];
+// case studies first, then the rest in gallery order
+const rows = [...projects.filter((p) => p.study), ...projects.filter((p) => !p.study)];
+---
+
+<section class="work" aria-label={t.work}>
+  <ul>
+    {
+      rows.map((p) => (
+        <li>
+          <a
+            href={p.study ? studyPath(lang, p.slug) : p.data.url}
+            target={p.study ? undefined : '_blank'}
+            rel={p.study ? undefined : 'noopener'}
+          >
+            <span class="work__name">{p.data.name}</span>
+            <span class="work__line">{p.data.line}</span>
+            <span class="work__go" aria-hidden="true">
+              {p.study ? '→' : '↗'}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .work {
+    padding: 14svh 0 18svh;
+  }
+
+  .work ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .work a {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 1.5rem;
+    padding: 1.1rem var(--pad);
+    border-top: 1px solid var(--line);
+    transition: color 250ms var(--ease-out);
+  }
+
+  .work__name {
+    font-size: var(--fs-title);
+    font-weight: 800;
+    font-stretch: 72%;
+    line-height: 1;
+    text-transform: uppercase;
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .work__line {
+    color: var(--muted);
+    max-width: 44ch;
+  }
+
+  .work__go {
+    font-size: var(--fs-title);
+    line-height: 1;
+    transition: transform 400ms var(--ease-out);
+  }
+
+  .work a:hover,
+  .work a:focus-visible {
+    color: var(--accent);
+  }
+
+  .work a:hover .work__name {
+    transform: translateX(0.35em);
+  }
+
+  .work a:hover .work__go {
+    transform: translateX(-0.2em);
+  }
+
+  @media (max-width: 760px) {
+    .work a {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.4rem 1rem;
+    }
+
+    .work__line {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+</style>

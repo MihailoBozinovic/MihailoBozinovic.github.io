@@ -1,0 +1,507 @@
+@import '@fontsource-variable/archivo/wdth.css';
+
+/*
+  Archivo: a grotesque drawn for headlines, with a width axis. The name is set
+  narrow and heavy like stencilled plant signage; text runs at normal width.
+  Four sizes in the whole site: display, title, body, small.
+*/
+:root {
+  --bg: #0e0e0c;
+  --fg: #f2f0ea;
+  --muted: #8d8b84;
+  --line: #2b2a27;
+  --accent: #ff5b2e;
+
+  --font: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --fs-display: clamp(4.25rem, 15vw, 17rem);
+  --fs-title: clamp(1.75rem, 3.8vw, 3.75rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.8125rem;
+
+  --pad: clamp(1rem, 2.2vw, 2rem);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #efede6;
+  --fg: #141412;
+  --muted: #6c6a63;
+  --line: #d6d3ca;
+  --accent: #e2400f;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html.is-locked {
+  overflow: hidden;
+}
+
+html.is-locked .top {
+  visibility: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  font-stretch: 100%;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 300ms var(--ease-out),
+    color 300ms var(--ease-out);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+img,
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--fs-display);
+  font-weight: 800;
+  font-stretch: 68%;
+  line-height: 0.98; /* capitals with carons (Ž, Ć) need the room */
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.name span {
+  display: block;
+}
+
+/* each line of the name rises out of its own clip on load */
+.name .line {
+  overflow: hidden;
+  padding-top: 0.2em; /* room for Ž Ć carons inside the clip */
+  margin-top: -0.2em;
+}
+
+.name .line > i {
+  display: block;
+  font-style: normal;
+}
+
+.tile {
+  display: block;
+  aspect-ratio: 16 / 10;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.tile img,
+.tile video {
+  pointer-events: none;
+  user-select: none;
+}
+
+.tile video {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- corners: role, language, statement, action ---------- */
+.corner {
+  position: absolute;
+  z-index: 5;
+  margin: 0;
+}
+
+.corner--tl {
+  top: var(--pad);
+  left: var(--pad);
+  max-width: 22ch;
+}
+
+.statement {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+}
+
+/* on a phone the sentence always sits under the role, clear of the gallery and the action */
+.statement--phone {
+  display: none;
+}
+
+.corner--bl {
+  bottom: var(--pad);
+  left: var(--pad);
+  max-width: 34ch;
+}
+
+.corner--br {
+  bottom: var(--pad);
+  right: var(--pad);
+}
+
+/* ---------- fixed corner controls: no bar, they lie over whatever is behind ---------- */
+.top {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: var(--pad);
+  color: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  transition: transform 500ms var(--ease-out);
+}
+
+.top.is-away {
+  transform: translateY(-110%);
+}
+
+.top > * {
+  pointer-events: auto;
+}
+
+.top .lang {
+  margin-left: auto;
+}
+
+.top__home:hover {
+  box-shadow: 0 1px 0 currentColor;
+}
+
+.top .theme {
+  border-color: #fff;
+  background: linear-gradient(90deg, #fff 50%, transparent 50%);
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+}
+
+.lang a {
+  color: color-mix(in srgb, currentColor 55%, transparent);
+  padding: 0.25rem 0.15rem;
+}
+
+.lang a[aria-current='true'] {
+  color: #fff;
+  box-shadow: 0 1px 0 #fff;
+}
+
+.lang a:hover {
+  color: #fff;
+}
+
+.theme {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--fg);
+  background: linear-gradient(90deg, var(--fg) 50%, transparent 50%);
+  transition: transform 400ms var(--ease-out);
+}
+
+.theme:hover {
+  transform: rotate(180deg);
+}
+
+.action {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6em;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.action::after {
+  content: '\2197';
+  font-weight: 400;
+  transition: transform 300ms var(--ease-out);
+}
+
+.action:hover {
+  color: var(--accent);
+}
+
+.action:hover::after {
+  transform: translate(0.12em, -0.12em);
+}
+
+/* ---------- project detail (opens out of the clicked tile) ---------- */
+.detail {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  visibility: hidden;
+}
+
+.detail.is-open {
+  visibility: visible;
+}
+
+.detail__bg {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  opacity: 0;
+}
+
+.detail__item {
+  position: absolute;
+  inset: 0;
+  display: none;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 3.5rem);
+  align-items: end;
+  padding: calc(var(--pad) * 3) var(--pad) var(--pad);
+}
+
+.detail__item.is-current {
+  display: grid;
+}
+
+.detail__media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--line);
+  transform-origin: 50% 50%;
+  will-change: transform;
+  align-self: center;
+}
+
+.detail__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-self: center;
+}
+
+.detail__text h2 {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.detail__text p {
+  margin: 0;
+  max-width: 36ch;
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  margin: 0.5rem 0;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.figures div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.figures dt {
+  order: 2;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.figures dd {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stack {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.client {
+  font-size: var(--fs-small);
+  margin-bottom: -0.75rem;
+}
+
+.visit {
+  align-self: flex-start;
+  box-shadow: 0 1px 0 currentColor;
+}
+
+.visit:hover {
+  color: var(--accent);
+}
+
+.detail__close {
+  position: absolute;
+  z-index: 2;
+  top: var(--pad);
+  right: var(--pad);
+  opacity: 0;
+  box-shadow: 0 1px 0 currentColor;
+}
+
+@media (max-width: 760px) {
+  .corner--tl {
+    max-width: 17ch;
+  }
+
+  .statement--phone {
+    display: block;
+  }
+
+  .statement--wide {
+    display: none;
+  }
+
+  .detail__item {
+    grid-template-columns: 1fr;
+    align-items: start;
+    align-content: start;
+    overflow-y: auto;
+    padding-top: calc(var(--pad) * 4);
+  }
+
+  .detail__media {
+    margin-inline: calc(var(--pad) * -1);
+  }
+
+  .visit + .visit {
+    margin-top: -0.5rem;
+  }
+}
+
+/* ---------- footer: waits under the page and is uncovered by the last scroll ---------- */
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 72svh;
+  padding: calc(var(--pad) * 3) var(--pad) 0;
+  overflow: hidden;
+}
+
+.foot__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.foot__ask {
+  margin: 0;
+  max-width: 18ch;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.foot__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  text-align: right;
+}
+
+.foot__links li:first-child {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1;
+  margin-bottom: 0.6rem;
+}
+
+.foot__links a:hover {
+  color: var(--accent);
+}
+
+.foot__name {
+  margin: 0;
+  padding-top: 0.12em;
+  font-size: 12.1vw;
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .foot__links {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

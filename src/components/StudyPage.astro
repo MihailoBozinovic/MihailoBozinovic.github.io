@@ -1,0 +1,198 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { ui, studyPath, type Lang } from '../data/site';
+import type { Project } from '../lib/projects';
+
+interface Props {
+  lang: Lang;
+  project: Project;
+  next: Project;
+}
+const { lang, project, next } = Astro.props;
+const t = ui[lang];
+const d = project.data;
+const { Content } = await render(project.entry);
+---
+
+<Base
+  lang={lang}
+  alt={studyPath(lang === 'sr' ? 'en' : 'sr', project.slug)}
+  title={d.name}
+  description={d.line}
+>
+  <article class="study">
+    <header class="study__head">
+      <h1 class="name"><span class="line"><i>{d.name}</i></span></h1>
+      <p class="study__line" data-enter>{d.line}</p>
+      <dl class="figures" data-enter>
+        {
+          d.figures.map((f) => (
+            <div>
+              <dt>{f.unit}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
+
+    <div class="study__cover" data-enter>
+      {
+        d.video ? (
+          <video src={d.video} poster={`/work/${project.slug}.webp`} muted loop playsinline data-autoplay />
+        ) : (
+          <img src={`/work/${project.slug}.webp`} alt="" width="1440" height="900" />
+        )
+      }
+    </div>
+
+    <div class="prose">
+      <h2>{d.client ? t.client : t.own}</h2>
+      <p>{d.client ?? d.name}</p>
+      <Content />
+      <h2>Stack</h2>
+      <p>{d.stack.join(' · ')}</p>
+      {
+        d.url && (
+          <p>
+            <a class="visit" href={d.url} target="_blank" rel="noopener">
+              {t.visit} ↗
+            </a>
+          </p>
+        )
+      }
+    </div>
+
+    <a class="study__next" href={studyPath(lang, next.slug)}>
+      <strong>{next.data.name}</strong>
+      <span>{t.next} →</span>
+    </a>
+  </article>
+</Base>
+
+<style>
+  .study__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 2rem clamp(1.5rem, 4vw, 5rem);
+    align-items: end;
+    padding: calc(var(--pad) * 5) var(--pad) calc(var(--pad) * 2);
+  }
+
+  .study__head .name {
+    grid-column: 1 / -1;
+    font-size: clamp(3.25rem, 13vw, 15rem);
+  }
+
+  .study__line {
+    margin: 0;
+    max-width: 22em;
+    font-size: var(--fs-title);
+    font-weight: 600;
+    font-stretch: 82%;
+    line-height: 1.06;
+  }
+
+  .study__head .figures {
+    margin: 0;
+  }
+
+  /* the picture runs edge to edge */
+  .study__cover {
+    aspect-ratio: 16 / 9;
+    max-height: 92svh;
+    width: 100%;
+    overflow: hidden;
+    background: var(--line);
+  }
+
+  .study__cover img {
+    object-position: 50% 0;
+  }
+
+  .prose {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1.1rem clamp(1.5rem, 4vw, 5rem);
+    padding: 14svh var(--pad);
+  }
+
+  .prose :global(h2) {
+    grid-column: 1;
+    margin: 0;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+
+  .prose :global(h2 + *) {
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .prose > :global(:not(h2)) {
+    grid-column: 2;
+    margin: 0;
+    max-width: 62ch;
+  }
+
+  .prose :global(p + h2),
+  .prose :global(p + h2 + *) {
+    margin-top: 2.5rem;
+  }
+
+  .study__next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: calc(var(--pad) * 2) var(--pad) 12svh;
+    border-top: 1px solid var(--line);
+  }
+
+  .study__next strong {
+    font-size: clamp(3.25rem, 13vw, 15rem);
+    font-weight: 800;
+    font-stretch: 68%;
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    transition: transform 500ms var(--ease-out);
+  }
+
+  .study__next:hover {
+    color: var(--accent);
+  }
+
+  .study__next:hover strong {
+    transform: translateX(0.12em);
+  }
+
+  @media (max-width: 760px) {
+    .study__head,
+    .prose {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .prose :global(h2),
+    .prose > :global(:not(h2)) {
+      grid-column: 1;
+    }
+
+    .prose :global(h2 + *) {
+      padding-top: 0;
+      border-top: 0;
+      margin-top: 0;
+    }
+  }
+</style>
+
+<script>
+  import { enter, reduce } from '../scripts/detail';
+
+  enter(0.1);
+  if (!reduce) document.querySelector<HTMLVideoElement>('[data-autoplay]')?.play().catch(() => {});
+</script>
